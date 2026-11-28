@@ -2,6 +2,9 @@
 !(import! &self (library lib_import))
 !(use-module! gensym)
 !(import_prolog_function gensym)
+!(import_prolog_function current_working_dir)
+!(import_prolog_function resolve_existing_import_path)
+!(import_prolog_functions_from_file (resolve_existing_import_path (current_working_dir) "sup-count.pl") (sup_at_least sup_count))
 (= (PatternMiner.NewSpace) (gensym &pattern-miner-private-))
 
 ;;;;;;;;;;;;;;;;;;
@@ -823,11 +826,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
 
  ;; Count the number of instances of a given pattern
 ;;(: counter (-> hyperon::space::DynSpace Atom Number))
-(= (counter $db $ptrn)
-    (let $result (collapse (match $db $ptrn $ptrn))
-         (tuple-count $result)
-    )
-)
+(= (counter $db $ptrn) (sup_count $db $ptrn))
 
  ; Count the number of instances of a given pattern
 (= (count $pattern $db)
@@ -840,9 +839,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
 ; (: sup-eval (-> hyperon::space::DynSpace Atom Number Boolean))
 
 (= (sup-eval $db $pattern $ms)
-    (let $sup (counter $db $pattern)
-        (if (>= $sup $ms) True False)
-    )
+    (if (sup_at_least $db $pattern $ms) True False)
 )
 
 ;; returns the number of support of a pattern
