@@ -4,7 +4,7 @@
 !(import_prolog_function gensym)
 !(import_prolog_function current_working_dir)
 !(import_prolog_function resolve_existing_import_path)
-!(import_prolog_functions_from_file (resolve_existing_import_path (current_working_dir) "sup-count.pl") (sup_at_least sup_count))
+!(import_prolog_functions_from_file (resolve_existing_import_path (current_working_dir) "sup-count.pl") (sup_at_least sup_count_exact))
 (= (PatternMiner.NewSpace) (gensym &pattern-miner-private-))
 
 ;;;;;;;;;;;;;;;;;;
@@ -826,7 +826,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
 
  ;; Count the number of instances of a given pattern
 ;;(: counter (-> hyperon::space::DynSpace Atom Number))
-(= (counter $db $ptrn) (sup_count $db $ptrn))
+(= (counter $db $ptrn) (sup_count_exact $db $ptrn))
 
  ; Count the number of instances of a given pattern
 (= (count $pattern $db)

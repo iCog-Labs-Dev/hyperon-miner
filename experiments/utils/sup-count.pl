@@ -9,7 +9,7 @@ sup_at_least(Space, Pattern, Limit, true) :-
 sup_at_least(_, _, _, false).
 
 % Count all matches without materializing a list or binding Pattern.
-sup_count(Space, Pattern, Count) :-
+sup_count_exact(Space, Pattern, Count) :-
     copy_term(Pattern, Copy),
     State = count(0),
     (   match(Space, Copy, 1, _),
