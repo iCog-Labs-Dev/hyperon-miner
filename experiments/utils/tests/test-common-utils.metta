@@ -250,3 +250,91 @@
 !(assertEqual (add-conjunct (A)) (, A))
 !(assertEqual (add-conjunct (A B C)) (, A B C))
 !(assertEqual (add-conjunct (A (B C) D)) (, A (B C) D))
+
+
+;-------------------------------------
+;;;; TESTS FOR `sup-eval`, `counter`, AND `sup-num`
+;-------------------------------------
+; Isolated fixture spaces:
+;   &sup-empty-db : empty space (no atoms added)
+;   &sup-test-db  : 6 atoms (A=3, B=2, C=1);
+;                   shared-var joins: (, A_x B_x)=2, (, A_x C_x)=1;
+;                   Cartesian join: (, A_x B_y)=6
+!(add-atom &sup-test-db (Inheritance e1 A))
+!(add-atom &sup-test-db (Inheritance e2 A))
+!(add-atom &sup-test-db (Inheritance e3 A))
+!(add-atom &sup-test-db (Inheritance e1 B))
+!(add-atom &sup-test-db (Inheritance e2 B))
+!(add-atom &sup-test-db (Inheritance e1 C))
+
+; Exact counting (`counter` and `sup-num`)
+!(assertEqual (counter &sup-empty-db (Inheritance $x A)) 0)
+!(assertEqual (sup-num &sup-empty-db (Inheritance $x A)) 0)
+!(assertEqual (counter &sup-test-db (Inheritance $x Missing)) 0)
+!(assertEqual (counter &sup-test-db (Inheritance e1 A)) 1)
+!(assertEqual (counter &sup-test-db (Inheritance $x A)) 3)
+!(assertEqual (sup-num &sup-test-db (Inheritance $x A)) 3)
+!(assertEqual (sup-num &sup-test-db (, (Inheritance $x A) (Inheritance $x B))) 2)
+!(assertEqual (sup-num &sup-test-db (, (Inheritance $x A) (Inheritance $y B))) 6)
+!(assertEqual (counter &sup-test-db (, (Inheritance $x A) (Inheritance $x Missing))) 0)
+!(assertEqual (counter &sup-test-db (,)) 1)
+!(assertEqual (counter &sup-test-db $any) 6)
+
+; Equivalence with legacy `collapse` + `tuple-count`
+!(assertEqual (counter &sup-test-db (Inheritance $x A))
+              (tuple-count (collapse (match &sup-test-db (Inheritance $x A) (Inheritance $x A)))))
+!(assertEqual (counter &sup-test-db (, (Inheritance $x A) (Inheritance $x B)))
+              (tuple-count (collapse (match &sup-test-db (, (Inheritance $x A) (Inheritance $x B)) (, (Inheritance $x A) (Inheritance $x B))))))
+!(assertEqual (counter &sup-test-db (, (Inheritance $x A) (Inheritance $y B)))
+              (tuple-count (collapse (match &sup-test-db (, (Inheritance $x A) (Inheritance $y B)) (, (Inheritance $x A) (Inheritance $y B))))))
+!(assertEqual (counter &sup-test-db (Inheritance $x Missing))
+              (tuple-count (collapse (match &sup-test-db (Inheritance $x Missing) (Inheritance $x Missing)))))
+
+; Threshold boundaries (`sup-eval`)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 4) False)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 3) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 1) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x Missing) 1) False)
+!(assertEqual (sup-eval &sup-empty-db (Inheritance $x A) 1) False)
+
+; Threshold edge values (zero, negative, fractional ceiling, float, non-number)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x Missing) 0) True)
+!(assertEqual (sup-eval &sup-empty-db (Inheritance $x A) 0) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x Missing) -1) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x Missing) 0.5) False)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x C) 0.5) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x B) 2.5) False)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 2.5) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 3.0) True)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 4.0) False)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) 1000000) False)
+!(assertEqual (sup-eval &sup-test-db (Inheritance $x A) nonnum) False)
+
+; Conjunction thresholds (early stop, sparse failing join, empty conjunction)
+!(assertEqual (sup-eval &sup-test-db (, (Inheritance $x A) (Inheritance $y B)) 4) True)
+!(assertEqual (sup-eval &sup-test-db (, (Inheritance $x A) (Inheritance $y B)) 7) False)
+!(assertEqual (sup-eval &sup-test-db (, (Inheritance $x A) (Inheritance $x C)) 2) False)
+!(assertEqual (sup-eval &sup-test-db (, (Inheritance $x A) (Inheritance $x Missing)) 1) False)
+!(assertEqual (sup-eval &sup-test-db (,) 1) True)
+!(assertEqual (sup-eval &sup-test-db (,) 2) False)
+
+; Variable-preservation regression (`copy_term/2` prevents mutating caller pattern)
+!(assertEqual
+   (let* (($p (Inheritance $x A))
+          ($ok (sup-eval &sup-test-db $p 2))
+          ($cnt (counter &sup-test-db $p)))
+     ($ok $cnt))
+   (True 3))
+!(assertEqual
+   (let* (($p (Inheritance $x A))
+          ($cnt (counter &sup-test-db $p))
+          ($ok (sup-eval &sup-test-db $p 3)))
+     ($cnt $ok))
+   (3 True))
+!(assertEqual
+   (let* (($p (, (Inheritance $x A) (Inheritance $x B)))
+          ($ok (sup-eval &sup-test-db $p 1))
+          ($cnt (counter &sup-test-db $p)))
+     ($ok $cnt))
+   (True 2))
+
