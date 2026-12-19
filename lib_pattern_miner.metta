@@ -1,5 +1,6 @@
 ;; Public PeTTa library. Imports definitions only; no datasets or mining.
 !(import! &self experiments/utils/surp-utils/boost_petta.py)
+!(import! &self experiments/frequent-pattern-miner/prune_1c.py)
 !(import! &self experiments/utils/common-utils)
 !(import! &self experiments/utils/index_to_var)
 !(import! &self experiments/utils/constants)
