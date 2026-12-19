@@ -1,3 +1,9 @@
+;; PeTTa spaces are named atoms; gensym allocates a private name per call.
+!(import! &self (library lib_import))
+!(use-module! gensym)
+!(import_prolog_function gensym)
+(= (PatternMiner.NewSpace) (gensym &pattern-miner-private-))
+
 ;;;;;;;;;;;;;;;;;;
 ;; Common Utils ;;
 ;;;;;;;;;;;;;;;;;;
@@ -46,22 +52,26 @@
 (= (get_variables_for_tree $pattern)
     (if (== $pattern ())
         ()
-        (let* (
-                ($head (car-atom $pattern))
-                ($tail (cdr-atom $pattern))
-                ($headvar (if (== (get-metatype $head) Expression)
-                                (get_variables_for_tree $head)
-                                (if (== (get-metatype $head) Variable)
-                                ($head)
-                                ())
-                                ))
-                ($tailvar (get_variables_for_tree $tail))
+        (if (== (get-metatype $pattern) Variable)
+            ($pattern)
+            (if (== (get-metatype $pattern) Expression)
+                (let ($head $tail) (decons-atom $pattern)
+                    (let* (
+                            ($headvar (if (== (get-metatype $head) Expression)
+                                            (get_variables_for_tree $head)
+                                            (if (== (get-metatype $head) Variable)
+                                                ($head)
+                                                ())))
+                            ($tailvar (get_variables_for_tree $tail))
+                        )
+                        (union-atom $headvar $tailvar)
+                    )
+                )
+                ()
             )
-            (union-atom $headvar $tailvar)
         )
     )
 )
-
 (= (does_exist $var $list_vars)
     (if (== $list_vars ())
         False
@@ -131,7 +141,7 @@
 (= (add-atom-nodup $space $atom)
    (case (match $space $atom $atom)
      (($atom ())
-      (Empty (add-atom $space $atom)))))
+      (Empty (let $added (add-atom $space $atom) ())))))
 
       
 ;; =============================================================================
@@ -677,7 +687,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
             ($dummy (find_max_helper $tail (if (> $head $max) $head $max)))) 
             $dummy  )))
 
-(=(max $list) (find_max_helper $list (car-atom $list)))
+(=(miner-list-max $list) (find_max_helper $list (car-atom $list)))
 
 ;; =============================================================================
 
@@ -687,7 +697,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
             ($dummy (find_min_helper $tail (if (< $head $min) $head $min)))) 
             $dummy  )))
 
-(=(min $list) (find_min_helper $list (car-atom $list)))
+(=(miner-list-min $list) (find_min_helper $list (car-atom $list)))
 
 ;; =============================================================================
 ;; Function: get-cnj-clauses
@@ -733,7 +743,7 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
 ;; How it works:
 ;;   1. Applies both `min` and `max` to the same list
 ;;   2. Returns results as a tuple (2-element list)
-(=(min-max $list) ((min $list) (max $list)))
+(=(min-max $list) ((miner-list-min $list) (miner-list-max $list)))
 
 (=(var-appers $var ()) ())
 (=(var-appers $var $blk) (
@@ -1142,14 +1152,17 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
 ;;      b. If True: processes remaining variables ($vs)
 ;;      c. If False: immediately returns False (short-circuit)
 ;;
-(= (are_all_variables_joint () $clauses) True)
-(= (are_all_variables_joint $variables $clauses)(
-   let ($h $t) (decons-atom $variables)
-       (and 
-            (not (== () (find_common $h $clauses)))
-            (are_all_variables_joint $t $clauses)
-      )
-))
+(= (are_all_variables_joint $variables $clauses)
+   (if (== $variables ())
+       True
+       (let ($h $t) (decons-atom $variables)
+           (and
+                (not (== () (find_common $h $clauses)))
+                (are_all_variables_joint $t $clauses)
+          )
+       )
+   )
+)
 
 ;; Function: find_common
 ;; -----------------------------------------------------------------------------
@@ -1216,21 +1229,31 @@ let* ( ($pattern (cons-atom , $blks)) ($dummy (add-atom $db $pattern))) $pattern
  ;########################
 
 (: remove_redundant_clauses (-> (List Clause) (List Clause)))
-(= (remove_redundant_clauses ())
-    ()
-)
-(= (remove_redundant_clauses ( $clause $rest))
-    (setInsert $clause (remove_redundant_clauses $rest))
+(= (remove_redundant_clauses $clauses)
+    (if (== $clauses ())
+        ()
+        (let* (
+            ($clause (car-atom $clauses))
+            ($rest (cdr-atom $clauses))
+        )
+            (setInsert $clause (remove_redundant_clauses $rest))
+        )
+    )
 )
 
 (: setInsert (-> $t (List $t) (List $t)))
-(= (setInsert $item ())
-    ( $item ())
-)
-(= (setInsert $item ( $head $tail))
-    (if (== $item $head)
-        ( $head $tail)
-        ( $head (setInsert $item $tail))
+(= (setInsert $item $list)
+    (if (== $list ())
+        ( $item ())
+        (let* (
+            ($head (car-atom $list))
+            ($tail (cdr-atom $list))
+        )
+            (if (== $item $head)
+                ( $head $tail)
+                ( $head (setInsert $item $tail))
+            )
+        )
     )
 )
 

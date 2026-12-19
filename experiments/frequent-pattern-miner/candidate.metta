@@ -8,20 +8,45 @@
         $add
 ))
 
-(= (miner () $dbspace $minsup)
-        ()
-)
+!(bind! &prune_1c_enabled (new-state False))
+
+(= (is-ground-atom $x)
+   (if (== (get-metatype $x) Variable)
+       False
+       (if (== $x ())
+           True
+           (if (== (get-metatype $x) Expression)
+               (and (is-ground-atom (car-atom $x)) (is-ground-atom (cdr-atom $x)))
+               True))))
+
+(= (is-ground-list $xs)
+   (if (== $xs ())
+       True
+       (if (is-ground-atom (car-atom $xs))
+           (is-ground-list (cdr-atom $xs))
+           False)))
 
 (= (miner $pattern $dbspace $minsup)
+    (if (== $pattern ())
+        ()
         (let*(
                 ($vals (collapse (valuation $pattern $dbspace)))
-                ($shallow_abstractions (unique-atom (collapse (shallow_abstractions $vals () 0))))
+                ($shallow_raw (unique-atom (collapse (shallow_abstractions $vals () 0))))
+                ($shallow_abstractions
+                    (if (get-state &prune_1c_enabled)
+                        (let $all_matches (collapse (match $dbspace $pattern $pattern))
+                             (if (is-ground-list $all_matches)
+                                 (let $gp (if (== (get-metatype $pattern) Variable) Z (replace $pattern))
+                                      (py-call (prune_1c.filter_shallow_abstractions $gp $all_matches $shallow_raw $minsup)))
+                                 $shallow_raw))
+                        $shallow_raw))
                 ($specialized (specialization $pattern (superpose $shallow_abstractions)))
                 ($candidates (candidatepattern $specialized $minsup $dbspace))
                 (true (println! "==== Candidate Pattern ended ====="))
+            )
+            $candidates
         )
-        $candidates
-        )
+    )
 )
 
 
