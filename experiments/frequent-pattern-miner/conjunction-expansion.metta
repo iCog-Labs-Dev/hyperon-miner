@@ -21,6 +21,8 @@
  ;  */
 
 
+!(import! &self ./clause-order)
+
  ; The starting point for the conjunction expansion. It passes
  ; the Alpha Converted pattern (if necessary) to the expand_conjunction functions.
  ; if it passes the minimum variable check
@@ -119,7 +121,7 @@
     (    
         ($conjuncts (get-conjuncts $pattern))
         ($flat (cons-atom , $conjuncts))
-        ($result (sup-eval $db $flat $ms))
+        ($result (sup-eval $db (order-conjuncts $flat) $ms))
         ($final (if $result $pattern ()))
     )
    $final
@@ -228,7 +230,7 @@
             ($sorted (superpose $sortedlist))
             ($res (cons-atom , $sorted))
             ($var (replacev $res))
-            ($sup (sup-num $dbspace $var))
+            ($sup (sup-num $dbspace (order-conjuncts $var)))
             ($final (supportOf $var $sup))
         )
         $final
