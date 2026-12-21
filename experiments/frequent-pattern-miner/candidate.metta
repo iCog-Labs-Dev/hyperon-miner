@@ -1,3 +1,7 @@
+!(import_prolog_function current_working_dir)
+!(import_prolog_function resolve_existing_import_path)
+!(import_prolog_functions_from_file (resolve_existing_import_path (current_working_dir) "support-bound-prune.pl") (prune_by_support_bound))
+
 (= (candidatepattern $specializations $minsup $dbspace)
         (let* ( 
                 (true (println! "==== Candidate Pattern started ====="))
@@ -13,7 +17,9 @@
         ()
         (let*(
                 ($vals (collapse (valuation $pattern $dbspace)))
-                ($shallow_abstractions (unique-atom (collapse (shallow_abstractions $vals () 0))))
+                ($shallow_raw (unique-atom (collapse (shallow_abstractions $vals () 0))))
+                ($all_matches (collapse (match $dbspace $pattern $pattern)))
+                ($shallow_abstractions (prune_by_support_bound $pattern $all_matches $shallow_raw $minsup))
                 ($specialized (specialization $pattern (superpose $shallow_abstractions)))
                 ($candidates (candidatepattern $specialized $minsup $dbspace))
                 (true (println! "==== Candidate Pattern ended ====="))
