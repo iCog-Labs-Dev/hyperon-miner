@@ -25,6 +25,7 @@
 !(import! &self experiments/frequent-pattern-miner/shallow-abstractions)
 !(import! &self experiments/frequent-pattern-miner/specialization)
 !(import! &self experiments/frequent-pattern-miner/candidate)
+!(import! &self experiments/frequent-pattern-miner/clause-order)
 !(import! &self experiments/frequent-pattern-miner/conjunction-expansion)
 !(import! &self experiments/frequent-pattern-miner/frequent-pattern-miner-generic)
 !(import! &self experiments/pattern-miner/pattern-miner)
