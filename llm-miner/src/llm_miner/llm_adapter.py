@@ -94,7 +94,7 @@ class OpenRouterClient:
         api_key: Optional[str] = None,
         base_url: str = DEFAULT_OPENROUTER_BASE_URL,
         timeout_seconds: int = 30,
-        max_tokens: int = 1024,
+        max_tokens: int = 2048,
         env_search_dirs: Optional[List[Path]] = None,
     ):
         self.provider_name = "openrouter"
